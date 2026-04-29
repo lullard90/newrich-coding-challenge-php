@@ -1,24 +1,29 @@
-version: '3.8'
-
 services:
+  # Internal raw data source — not exposed to host, only reachable within Docker network
   api:
     image: php:8.2-cli
     container_name: coding-challenge-api
-    ports:
-      - "8000:8000"
     volumes:
       - ./api:/app
     working_dir: /app
-    command: php -S 0.0.0.0:8000 -t /app
+    command: php -S 0.0.0.0:8001 -t /app
     networks:
       - challenge-network
 
-  challenge:
+  # Public application layer — ApiClient fetches from api, ItemCollection processes it
+  app:
     image: php:8.2-cli
     container_name: coding-challenge-app
+    ports:
+      - "8000:8000"
     volumes:
-      - ./challenge:/app
+      - ./public:/app/public
+      - ./src:/app/src
+      - ./vendor:/app/vendor
     working_dir: /app
+    command: php -S 0.0.0.0:8000 -t /app/public
+    environment:
+      - UPSTREAM_API_URL=http://api:8001
     networks:
       - challenge-network
     depends_on:
